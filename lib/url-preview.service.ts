@@ -1,8 +1,8 @@
 import { lookup } from "node:dns/promises";
+import type { LookupAddress } from "node:dns";
 import {
     request as httpRequest,
     type ClientRequest,
-    type LookupAddress,
     type IncomingMessage,
     type RequestOptions,
 } from "node:http";
@@ -198,9 +198,7 @@ function requestHtml(
             },
         };
 
-        const handleResponse = (response: Parameters<
-            NonNullable<RequestOptions["lookup"]>
-        >[0] extends never ? never : import("node:http").IncomingMessage) => {
+        const handleResponse = (response: IncomingMessage) => {
             const status = response.statusCode ?? 0;
             const locationHeader = response.headers.location;
             const location = Array.isArray(locationHeader)
