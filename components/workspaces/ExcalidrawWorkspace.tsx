@@ -2,10 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { type FormEvent, useCallback, useRef, useState } from "react";
-import {
-    CaptureUpdateAction,
-    convertToExcalidrawElements,
-} from "@excalidraw/excalidraw";
 import type {
     AppState,
     ExcalidrawImperativeAPI,
@@ -149,6 +145,10 @@ export default function ExcalidrawWorkspace({ workspaceId }: Props) {
             }
 
             const preview = parsed.data;
+
+            const { CaptureUpdateAction, convertToExcalidrawElements } =
+                await import("@excalidraw/excalidraw");
+
             const currentElements = api.getSceneElements();
 
             const rightEdge = currentElements.reduce(
