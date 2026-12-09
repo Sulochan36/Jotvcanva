@@ -5,17 +5,19 @@ import {
 } from "lucide-react";
 
 type Props = {
+    workspaceId: string;
     workspace: string;
     count: number;
 };
 
 export default function DashboardWorkspaceCard({
+    workspaceId,
     workspace,
     count,
 }: Props) {
     return (
         <Link
-            href={`/dashboard/workspaces/${workspace}`}
+            href={`/dashboard/workspaces/${workspaceId}`}
             className="group flex items-center justify-between rounded-2xl border border-white/10 bg-[#111111] p-4 transition hover:border-[#b4abff]/40 hover:bg-[#151518]"
         >
             <div className="flex items-center gap-4">

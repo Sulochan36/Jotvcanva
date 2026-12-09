@@ -10,6 +10,8 @@ import {
     FiCalendar,
     FiTag,
 } from "react-icons/fi";
+import { getNoteWorkspaceHref, getNoteWorkspaceName } from "@/lib/note-presentation";
+import "@/models/workspace.model";
 
 export default async function NotePage({ params}: {params: Promise<{ noteId: string }>}) {
     const { noteId } = await params;
@@ -25,7 +27,7 @@ export default async function NotePage({ params}: {params: Promise<{ noteId: str
     const note = await Note.findOne({
         _id: noteId,
         userId,
-    });
+    }).populate("workspaceId", "name");
 
     if (!note) {
         return <div>Note not found</div>;
@@ -73,8 +75,8 @@ export default async function NotePage({ params}: {params: Promise<{ noteId: str
 
                     <div className="flex items-center gap-2">
                         <FiFolder />
-                        <Link href={`/dashboard/workspaces/${note.workspace}`} className="hover:text-white transition">
-                            {note.workspace}
+                        <Link href={getNoteWorkspaceHref(note)} className="hover:text-white transition">
+                            {getNoteWorkspaceName(note)}
                         </Link>
                     </div>
 

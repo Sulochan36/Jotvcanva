@@ -1,11 +1,14 @@
-import { connectDB } from "@/lib/db";
-import Note from "@/models/note.model";
 import { updateNote } from "@/actions/note.actions";
 import { auth } from "@clerk/nextjs/server";
 import EditorToolbar from "../../create/EditorToolbar";
 import NoteMetadata from "../../create/NoteMetadata";
 import TitleInput from "../../create/TitleInput";
 import ContentEditor from "../../create/ContentEditor";
+import {
+    getNoteDefaultWorkspaceId,
+    getNoteEditData,
+    getNoteWorkspaceFormData,
+} from "@/lib/workspace.data";
 
 export default async function EditPage({
     params,
@@ -14,29 +17,25 @@ export default async function EditPage({
 }) {
     const { noteId } = await params;
 
-    await connectDB();
-
     const { userId } = await auth();
 
     if (!userId) {
         return <div>Unauthorized</div>;
     }
 
-    const note = await Note.findOne({
-        _id: noteId,
-        userId,
-    });
+    const note = await getNoteEditData(userId, noteId);
 
     if (!note) {
         return <div>Note not found</div>;
     }
 
-    const workspaces = await Note.distinct("workspace", {
-        userId,
-    });
+    const [{ options: workspaces }, defaultWorkspace] = await Promise.all([
+        getNoteWorkspaceFormData(userId),
+        getNoteDefaultWorkspaceId(userId, note.workspaceId, note.workspace),
+    ]);
 
     return (
-        <form action={updateNote.bind(null, note._id.toString())}>
+        <form action={updateNote.bind(null, note.id)}>
 
             <EditorToolbar />
 
@@ -46,7 +45,7 @@ export default async function EditPage({
 
                     <NoteMetadata
                         workspaces={workspaces}
-                        defaultWorkspace={note.workspace}
+                        defaultWorkspace={defaultWorkspace}
                         defaultTags={note.tags.join(", ")}
                     />
 

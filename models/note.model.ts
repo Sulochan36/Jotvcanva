@@ -23,6 +23,12 @@ const NoteSchema = new Schema(
             default: "General",
         },
 
+        workspaceId: {
+            type: Schema.Types.ObjectId,
+            ref: "Workspace",
+            default: null,
+        },
+
         theme: {
             type: String,
             default: "aurora",
@@ -53,6 +59,8 @@ const NoteSchema = new Schema(
         timestamps: true,
     }
 );
+
+NoteSchema.index({ userId: 1, workspaceId: 1 });
 
 const Note = mongoose.models.Note || mongoose.model("Note", NoteSchema);
 

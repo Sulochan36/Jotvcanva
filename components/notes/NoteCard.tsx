@@ -6,18 +6,20 @@ import {
     archiveNote,
 } from "@/actions/note.actions";
 
+export type NoteCardData = {
+    _id: string;
+    title: string;
+    content: string;
+    workspace: string;
+    tags: string[];
+    theme: string;
+    createdAt?: string;
+    isFavorite?: boolean;
+    isArchived?: boolean;
+};
+
 interface NoteCardProps {
-    note: {
-        _id: string;
-        title: string;
-        content: string;
-        workspace: string;
-        tags: string[];
-        theme: string;
-        createdAt?: string;
-        isFavorite?: boolean;
-        isArchived?: boolean;
-    };
+    note: NoteCardData;
 }
 
 export default function NoteCard({

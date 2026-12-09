@@ -1,42 +1,59 @@
 "use client";
 
 import { createWorkspace } from "@/actions/workspace.action";
-import { useState } from "react";
-
-
+import { FormEvent, useState } from "react";
 
 export default function CreateWorkspaceModal() {
-
     const [open, setOpen] = useState(false);
+    const [error, setError] = useState("");
+    const [pending, setPending] = useState(false);
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        setPending(true);
+        try {
+            await createWorkspace(formData);
+            setError("");
+            setOpen(false);
+        } catch (actionError) {
+            setError(
+                actionError instanceof Error
+                    ? actionError.message
+                    : "Could not create workspace"
+            );
+        } finally {
+            setPending(false);
+        }
+    }
 
     return (
         <>
 
             <button
-                onClick={() => setOpen(true)}
-                className="flex min-h-[270px] flex-col items-center justify-center rounded-3xl border border-dashed border-white/10 bg-[#111111] transition hover:border-[#b4abff]/40"
+                onClick={() => {
+                    setError("");
+                    setOpen(true);
+                }}
+                className="rounded-xl bg-[#b4abff] px-5 py-3 text-sm font-medium text-black transition hover:opacity-90"
             >
-
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-white/10 text-2xl">
-                    +
-                </div>
-
-                <h3 className="text-2xl font-semibold">
-                    Create Workspace
-                </h3>
-
-                <p className="mt-3 max-w-xs text-center text-sm leading-7 text-zinc-500">
-                    Start a new environment for your next big idea.
-                </p>
-
+                + Create workspace
             </button>
 
             {open && (
 
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+                    role="presentation"
+                    onMouseDown={(event) => {
+                        if (!pending && event.target === event.currentTarget) {
+                            setOpen(false);
+                        }
+                    }}
+                >
 
                     <form
-                        action={createWorkspace}
+                        onSubmit={handleSubmit}
                         className="w-full max-w-md rounded-3xl border border-white/10 bg-[#111111] p-8"
                     >
 
@@ -47,13 +64,22 @@ export default function CreateWorkspaceModal() {
                         <input
                             name="name"
                             placeholder="Workspace Name"
+                            required
+                            autoFocus
                             className="mb-6 w-full rounded-xl border border-white/10 bg-[#191919] px-4 py-3 outline-none"
                         />
+
+                        {error && (
+                            <p role="alert" className="mb-4 text-sm text-red-400">
+                                {error}
+                            </p>
+                        )}
 
                         <div className="flex justify-end gap-3">
 
                             <button
                                 type="button"
+                                disabled={pending}
                                 onClick={() => setOpen(false)}
                                 className="rounded-xl border border-white/10 px-5 py-2"
                             >
@@ -62,9 +88,10 @@ export default function CreateWorkspaceModal() {
 
                             <button
                                 type="submit"
-                                className="rounded-xl bg-[#b4abff] px-5 py-2 font-medium text-black"
+                                disabled={pending}
+                                className="rounded-xl bg-[#b4abff] px-5 py-2 font-medium text-black disabled:opacity-50"
                             >
-                                Create
+                                {pending ? "Creating..." : "Create"}
                             </button>
 
                         </div>

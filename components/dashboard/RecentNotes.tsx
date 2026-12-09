@@ -1,8 +1,9 @@
 import Link from "next/link";
 import NoteCard from "../notes/NoteCard";
+import type { NoteCardData } from "../notes/NoteCard";
 
 type RecentNotesProps = {
-    notes: any[];
+    notes: NoteCardData[];
 };
 
 export default function RecentNotes({

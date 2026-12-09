@@ -4,6 +4,8 @@ import { connectDB } from "@/lib/db";
 import Note from "@/models/note.model";
 import { auth } from "@clerk/nextjs/server";
 import NoteCard from "@/components/notes/NoteCard";
+import "@/models/workspace.model";
+import { getNoteWorkspaceName } from "@/lib/note-presentation";
 
 export default async function ArchivePage() {
     await connectDB();
@@ -19,11 +21,12 @@ export default async function ArchivePage() {
         isArchived: true,
     }).sort({
         updatedAt: -1,
-    });
+    }).populate("workspaceId", "name");
 
     const workspaceCounts = archivedNotes.reduce(
-        (acc: Record<string, number>, note: any) => {
-            acc[note.workspace] = (acc[note.workspace] || 0) + 1;
+        (acc: Record<string, number>, note) => {
+            const workspaceName = getNoteWorkspaceName(note);
+            acc[workspaceName] = (acc[workspaceName] || 0) + 1;
             return acc;
         },
         {}
@@ -45,7 +48,7 @@ export default async function ArchivePage() {
                     </h1>
 
                     <p className="mt-2 text-zinc-400">
-                        Notes you've archived for later reference.
+                        Notes you&apos;ve archived for later reference.
                     </p>
 
                 </div>
@@ -114,7 +117,7 @@ export default async function ArchivePage() {
             ) : (
                 <div className="columns-1 gap-6 md:columns-2 xl:columns-3">
 
-                    {archivedNotes.map((note: any) => (
+                    {archivedNotes.map((note) => (
                         <div
                             key={note._id.toString()}
                             className="mb-6 break-inside-avoid"
@@ -124,7 +127,7 @@ export default async function ArchivePage() {
                                     _id: note._id.toString(),
                                     title: note.title,
                                     content: note.content,
-                                    workspace: note.workspace,
+                                    workspace: getNoteWorkspaceName(note),
                                     tags: note.tags,
                                     theme: note.theme,
                                     createdAt: note.createdAt?.toString(),

@@ -1,38 +1,26 @@
 import { auth } from "@clerk/nextjs/server";
-import { connectDB } from "@/lib/db";
-import Note from "@/models/note.model";
 import { createNote } from "@/actions/note.actions";
 import NoteMetadata from "./NoteMetadata";
 import EditorToolbar from "./EditorToolbar";
 import TitleInput from "./TitleInput";
 import ContentEditor from "./ContentEditor";
-import Workspace from '@/models/workspace.model'
+import { getNoteWorkspaceFormData } from "@/lib/workspace.data";
 
 
-export default async function CreateNotePage() {
+export default async function CreateNotePage({
+    searchParams,
+}: {
+    searchParams: Promise<{ workspaceId?: string }>;
+}) {
+    const { workspaceId: requestedWorkspaceId } = await searchParams;
     const { userId } = await auth();
 
     if (!userId) {
         return <div>Unauthorized</div>;
     }
 
-    await connectDB();
-
-    const workspaces = (await Workspace.find({ userId })).map((workspace) => ({
-        _id: workspace._id.toString(),
-        name: workspace.name,
-    }));
-
-    const hasGeneral = workspaces.some(
-        (workspace) => workspace.name === "General"
-    );
-
-    if (!hasGeneral) {
-        workspaces.unshift({
-            _id: "general",
-            name: "General",
-        } as any);
-    }
+    const { options: workspaces, defaultWorkspace } =
+        await getNoteWorkspaceFormData(userId, requestedWorkspaceId);
 
     return (
         <form action={createNote}>
@@ -41,7 +29,10 @@ export default async function CreateNotePage() {
 
             <main className="mx-auto max-w-5xl px-8 py-12">
 
-                <NoteMetadata workspaces={workspaces} />
+                <NoteMetadata
+                    workspaces={workspaces}
+                    defaultWorkspace={defaultWorkspace}
+                />
                 <TitleInput />
                 <ContentEditor />
 

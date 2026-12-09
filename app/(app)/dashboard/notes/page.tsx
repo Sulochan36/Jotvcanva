@@ -2,8 +2,13 @@ import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { connectDB } from "@/lib/db";
 import Note from "@/models/note.model";
-import { Search, Plus, LayoutGrid, List } from "lucide-react";
+import { Plus, LayoutGrid, List } from "lucide-react";
 import NoteCard from "@/components/notes/NoteCard";
+import Workspace from "@/models/workspace.model";
+import {
+    getNoteWorkspaceName,
+    getWorkspaceDisplayName,
+} from "@/lib/note-presentation";
 
 export default async function NotesPage() {
     const { userId } = await auth();
@@ -14,14 +19,15 @@ export default async function NotesPage() {
 
     await connectDB();
 
-    const notes = await Note.find({
-        userId,
-        isArchived: false,
-    }).sort({
-        updatedAt: -1,
-    });
-
-    const workspaces = [...new Set(notes.map((note) => note.workspace))];
+    const [notes, workspaceDocuments] = await Promise.all([
+        Note.find({
+            userId,
+            isArchived: false,
+        })
+            .sort({ updatedAt: -1 })
+            .populate("workspaceId", "name"),
+        Workspace.find({ userId }).sort({ name: 1 }),
+    ]);
 
     return (
         <div className="space-y-10">
@@ -37,7 +43,7 @@ export default async function NotesPage() {
                     </h1>
 
                     <p className="mt-2 text-zinc-400">
-                        You have <span className="font-semibold text-white">{notes.length}</span> active notes across <span className="font-semibold text-white">{workspaces.length}</span> workspaces.
+                        You have <span className="font-semibold text-white">{notes.length}</span> active notes across <span className="font-semibold text-white">{workspaceDocuments.length}</span> workspaces.
                     </p>
 
                 </div>
@@ -81,13 +87,13 @@ export default async function NotesPage() {
                         All
                     </button>
 
-                    {workspaces.map((workspace) => (
+                    {workspaceDocuments.map((workspace) => (
                         <Link
-                            key={workspace}
-                            href={`/dashboard/workspaces/${workspace}`}
+                            key={workspace._id.toString()}
+                            href={`/dashboard/workspaces/${workspace._id.toString()}`}
                             className="rounded-xl border border-white/10 bg-[#111111] px-4 py-2 text-sm text-zinc-300 transition hover:border-[#b4abff]/40 hover:text-white"
                         >
-                            {workspace}
+                            {getWorkspaceDisplayName(workspace.name)}
                         </Link>
                     ))}
 
@@ -156,14 +162,14 @@ export default async function NotesPage() {
 
                 <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 
-                    {notes.map((note: any) => (
+                    {notes.map((note) => (
                         <NoteCard
                             key={note._id.toString()}
                             note={{
                                 _id: note._id.toString(),
                                 title: note.title,
                                 content: note.content,
-                                workspace: note.workspace,
+                                workspace: getNoteWorkspaceName(note),
                                 tags: note.tags,
                                 theme: note.theme,
                                 createdAt: note.createdAt?.toString(),

@@ -120,7 +120,9 @@ const Sidebar = () => {
                         const Icon = item.icon;
 
                         const isActive =
-                            pathname === item.href;
+                            pathname === item.href ||
+                            (item.href !== "/dashboard" &&
+                                pathname.startsWith(`${item.href}/`));
 
                         return (
                             <Link

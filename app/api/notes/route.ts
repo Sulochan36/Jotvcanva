@@ -3,6 +3,11 @@ import { connectDB } from "@/lib/db";
 import Note from "@/models/note.model";
 
 import { auth } from "@clerk/nextjs/server";
+import { findWorkspaceSelection } from "@/lib/workspaces";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 export async function GET() {
     try {
@@ -59,17 +64,50 @@ export async function POST(req: Request) {
 
         await connectDB();
 
-        const body = await req.json();
+        const body: unknown = await req.json();
+        if (!isRecord(body) || typeof body.title !== "string" || typeof body.content !== "string") {
+            return NextResponse.json(
+                { success: false, message: "Invalid note data" },
+                { status: 400 }
+            );
+        }
+
+        const workspaceValue = Object.hasOwn(body, "workspaceId")
+            ? body.workspaceId
+            : body.workspace ?? "general";
+        const workspaceSelection = await findWorkspaceSelection(
+            workspaceValue,
+            userId
+        );
+        if (!workspaceSelection) {
+            return NextResponse.json(
+                { success: false, message: "Workspace not found" },
+                { status: 400 }
+            );
+        }
+
+        if (
+            body.tags !== undefined &&
+            (!Array.isArray(body.tags) ||
+                !body.tags.every((tag) => typeof tag === "string"))
+        ) {
+            return NextResponse.json(
+                { success: false, message: "Invalid tags" },
+                { status: 400 }
+            );
+        }
 
         const note = await Note.create({
             userId,
             title: body.title,
             content: body.content,
-            workspace: body.workspace,
-            theme: body.theme,
+            workspaceId: workspaceSelection.workspaceId,
+            workspace: workspaceSelection.workspaceName,
+            theme: typeof body.theme === "string" ? body.theme : "aurora",
+            tags: Array.isArray(body.tags) ? body.tags : [],
             slug: body.title
                 .toLowerCase()
-                .replace(/\s+/g, "-"),
+                .replace(/\s+/g, "-") + `-${Date.now()}`,
         });
 
         return NextResponse.json(

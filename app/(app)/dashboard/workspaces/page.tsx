@@ -1,10 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
-import { connectDB } from "@/lib/db";
-import Note from "@/models/note.model";
-import WorkspaceCard from "@/components/dashboard/WorkspaceCard";
-import CreateWorkspaceCard from "@/components/dashboard/CreateWorkspaceCard";
-import { SlidersHorizontal, ArrowUpDown } from "lucide-react";
 import CreateWorkspaceModal from "@/components/dashboard/CreateWorkspaceModal";
+import WorkspaceDirectory from "@/components/dashboard/WorkspaceDirectory";
+import { getWorkspaceDirectoryData } from "@/lib/workspace.data";
 
 export default async function WorkspacesPage() {
     const { userId } = await auth();
@@ -13,24 +10,7 @@ export default async function WorkspacesPage() {
         return <div>Unauthorized</div>;
     }
 
-    await connectDB();
-
-    const workspaces = await Note.aggregate([
-        {
-            $match: {
-                userId,
-                isArchived: false,
-            },
-        },
-        {
-            $group: {
-                _id: "$workspace",
-                count: {
-                    $sum: 1,
-                },
-            },
-        },
-    ]);
+    const workspaces = await getWorkspaceDirectoryData(userId);
 
     return (
         <div className="space-y-10">
@@ -52,7 +32,7 @@ export default async function WorkspacesPage() {
                     <div className="mt-5 flex gap-3">
 
                         <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400">
-                            {workspaces.length} Active Projects
+                            {workspaces.length} Workspaces
                         </span>
 
                         <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-medium text-amber-400">
@@ -63,43 +43,12 @@ export default async function WorkspacesPage() {
 
                 </div>
 
-                <div className="flex gap-3">
-
-                    <button className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#111111] px-4 py-2 text-sm hover:border-violet-500/40 transition">
-
-                        <SlidersHorizontal size={16} />
-
-                        Filter
-
-                    </button>
-
-                    <button className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#111111] px-4 py-2 text-sm hover:border-violet-500/40 transition">
-
-                        <ArrowUpDown size={16} />
-
-                        Sort
-
-                    </button>
-
-                </div>
-
             </div>
 
-            {/* Grid */}
-
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-
-                {workspaces.map((workspace) => (
-                    <WorkspaceCard
-                        key={workspace._id}
-                        workspace={workspace._id}
-                        count={workspace.count}
-                    />
-                ))}
-
+            <div className="flex justify-end">
                 <CreateWorkspaceModal />
-
             </div>
+            <WorkspaceDirectory workspaces={workspaces} />
 
         </div>
     );

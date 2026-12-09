@@ -4,6 +4,8 @@ import Note from "@/models/note.model";
 import Link from "next/link";
 import NoteCard from "@/components/notes/NoteCard";
 import { ArrowLeft, Hash } from "lucide-react";
+import { getNoteWorkspaceName } from "@/lib/note-presentation";
+import "@/models/workspace.model";
 
 export default async function TagPage({
     params,
@@ -24,7 +26,7 @@ export default async function TagPage({
         userId,
         tags: tag,
         isArchived: false,
-    });
+    }).populate("workspaceId", "name");
 
     return (
         <div className="space-y-10">
@@ -78,7 +80,7 @@ export default async function TagPage({
                     </h2>
 
                     <p className="mt-3 text-zinc-500">
-                        There aren't any notes with this tag yet.
+                        There aren&apos;t any notes with this tag yet.
                     </p>
 
                 </div>
@@ -87,7 +89,7 @@ export default async function TagPage({
 
                 <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
 
-                    {notes.map((note: any) => (
+                    {notes.map((note) => (
 
                         <NoteCard
                             key={note._id.toString()}
@@ -95,7 +97,7 @@ export default async function TagPage({
                                 _id: note._id.toString(),
                                 title: note.title,
                                 content: note.content,
-                                workspace: note.workspace,
+                                workspace: getNoteWorkspaceName(note),
                                 tags: note.tags,
                                 theme: note.theme,
                             }}

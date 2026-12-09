@@ -4,6 +4,8 @@ import { connectDB } from "@/lib/db";
 import Note from "@/models/note.model";
 import { auth } from "@clerk/nextjs/server";
 import NoteCard from "@/components/notes/NoteCard";
+import "@/models/workspace.model";
+import { getNoteWorkspaceName } from "@/lib/note-presentation";
 
 export default async function FavoritesPage() {
     await connectDB();
@@ -20,11 +22,12 @@ export default async function FavoritesPage() {
         isArchived: false,
     }).sort({
         updatedAt: -1,
-    });
+    }).populate("workspaceId", "name");
 
     const workspaceCounts = favoriteNotes.reduce(
-        (acc: Record<string, number>, note: any) => {
-            acc[note.workspace] = (acc[note.workspace] || 0) + 1;
+        (acc: Record<string, number>, note) => {
+            const workspaceName = getNoteWorkspaceName(note);
+            acc[workspaceName] = (acc[workspaceName] || 0) + 1;
             return acc;
         },
         {}
@@ -113,7 +116,7 @@ export default async function FavoritesPage() {
             ) : (
                 <div className="columns-1 gap-6 md:columns-2 xl:columns-3">
 
-                    {favoriteNotes.map((note: any) => (
+                    {favoriteNotes.map((note) => (
                         <div
                             key={note._id.toString()}
                             className="mb-6 break-inside-avoid"
@@ -123,7 +126,7 @@ export default async function FavoritesPage() {
                                     _id: note._id.toString(),
                                     title: note.title,
                                     content: note.content,
-                                    workspace: note.workspace,
+                                    workspace: getNoteWorkspaceName(note),
                                     tags: note.tags,
                                     theme: note.theme,
                                     createdAt: note.createdAt?.toString(),

@@ -1,7 +1,10 @@
 import Link from "next/link";
 
 interface WorkspaceFilterProps {
-    workspaces: string[];
+    workspaces: {
+        id: string;
+        name: string;
+    }[];
 }
 
 export default function WorkspaceFilter({
@@ -19,9 +22,9 @@ export default function WorkspaceFilter({
             </Link>
 
             {workspaces.map((workspace) => (
-                <Link key={workspace} href={`/dashboard/workspaces/${workspace}`} className="rounded-xl border border-neutral-800 bg-[#151515] px-4 py-2 text-sm text-neutral-300 transition hover:border-[#b4abff]/40 hover:text-white">
+                <Link key={workspace.id} href={`/dashboard/workspaces/${workspace.id}`} className="rounded-xl border border-neutral-800 bg-[#151515] px-4 py-2 text-sm text-neutral-300 transition hover:border-[#b4abff]/40 hover:text-white">
 
-                    {workspace}
+                    {workspace.name}
 
                 </Link>
             ))}

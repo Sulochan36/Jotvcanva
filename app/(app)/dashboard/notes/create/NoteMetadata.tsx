@@ -28,14 +28,14 @@ const NoteMetadata = ({
                 <FolderOpen size={18} className="text-neutral-400" />
 
                 <select
-                    name="workspace"
+                    name="workspaceId"
                     defaultValue={defaultWorkspace}
                     className="bg-transparent text-sm text-neutral-200 outline-none"
                 >
                     {workspaces.map((workspace) => (
                         <option
                             key={workspace._id}
-                            value={workspace.name}
+                            value={workspace._id}
                             className="bg-[#171717]"
                         >
                             {workspace.name}

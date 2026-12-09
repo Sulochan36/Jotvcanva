@@ -2,7 +2,12 @@ import Link from "next/link";
 import { FolderOpen, FileText } from "lucide-react";
 
 type WorkspaceCardProps = {
-    workspace: string;
+    workspace: {
+        _id: string;
+        name: string;
+        color: string;
+        description: string;
+    };
     count: number;
 };
 
@@ -11,7 +16,7 @@ export default function WorkspaceCard({
     count,
 }: WorkspaceCardProps) {
     return (
-        <Link href={`/dashboard/workspaces/${workspace}`} className="group flex min-h-[270px] flex-col rounded-3xl border border-white/10 bg-[#111111] p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#b4abff]/40 hover:shadow-[0_0_40px_rgba(180,171,255,0.08)]">
+        <Link href={`/dashboard/workspaces/${workspace._id}`} className="group flex min-h-[270px] flex-col rounded-3xl border border-white/10 bg-[#111111] p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#b4abff]/40 hover:shadow-[0_0_40px_rgba(180,171,255,0.08)]">
 
             <div className="flex items-start justify-between">
 
@@ -30,11 +35,11 @@ export default function WorkspaceCard({
             <div className="mt-8">
 
                 <h3 className="text-2xl font-semibold">
-                    {workspace}
+                {workspace.name}
                 </h3>
 
                 <p className="mt-3 text-sm leading-7 text-zinc-400">
-                    Organize your ideas, notes, research and documents inside this workspace.
+                {workspace.description || "Organize your ideas, notes, research and documents inside this workspace."}
                 </p>
 
             </div>

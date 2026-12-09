@@ -73,9 +73,25 @@ The project demonstrates production-level architecture using the latest Next.js 
 ## Workspaces
 
 - Create Multiple Workspaces
-- Organize Notes
-- Workspace Dashboard
-- Workspace Statistics
+- ObjectId-linked notes
+- Dedicated project canvas with draggable note cards
+- Independent workspace README
+- Workspace-specific notes, resources, and settings routes
+
+### Migrating existing notes
+
+The workspace-reference migration is a dry run by default. Review its counts, then
+apply it after confirming the mapping:
+
+```bash
+node --experimental-strip-types scripts/migrate-note-workspaces.mjs
+node --experimental-strip-types scripts/migrate-note-workspaces.mjs --apply
+```
+
+Non-General notes are mapped to a workspace owned by the same Clerk user. Missing
+workspace records are created from existing note labels; General notes receive a
+`null` workspace reference. The legacy `workspace` string remains temporarily for
+compatibility and should only be removed after all old note data is verified.
 
 ---
 
@@ -215,7 +231,7 @@ public/
 
 - title
 - content
-- workspace
+- workspaceId (nullable ObjectId reference to Workspace)
 - tags
 - theme
 - slug
@@ -224,6 +240,9 @@ public/
 - userId
 - timestamps
 
+The legacy `workspace` string is retained only during the workspace-reference
+migration and compatibility period.
+
 ---
 
 ## Workspace
@@ -231,8 +250,38 @@ public/
 - name
 - description
 - color
+- icon
+- coverImage (external image URL or object-storage key)
 - userId
 - timestamps
+
+## WorkspaceCanvas
+
+- One canvas document per workspace
+- Flexible node and edge payloads, with shared position/endpoint fields
+- Viewport and optimistic concurrency version
+- Images are referenced from external storage, never embedded as binary data
+
+## WorkspaceDocument
+
+- Unique README document per workspace
+- Editable content stored independently of canvas changes
+- Generated-content metadata
+
+Workspace-scoped persistence endpoints:
+
+- `GET` / `PUT /api/workspaces/[workspaceId]/canvas`
+- `GET` / `PUT /api/workspaces/[workspaceId]/readme`
+
+Both endpoints resolve the workspace using the authenticated Clerk user before
+reading or writing its data.
+
+Workspace backend responsibilities are separated by entry point:
+
+- `actions/workspace.action.ts` handles form-driven workspace creation.
+- `app/api/workspaces/[workspaceId]/*/route.ts` handles HTTP auth, request validation, and response codes for canvas/README requests.
+- `lib/workspace.data.ts` owns workspace-related MongoDB reads and writes and scopes them to the authenticated user ID passed by the caller.
+- Workspace pages load data through that data module and focus on rendering.
 
 ---
 
