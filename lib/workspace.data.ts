@@ -5,6 +5,7 @@ import { findWorkspaceSelection } from "@/lib/workspaces";
 import Note from "@/models/note.model";
 import Workspace from "@/models/workspace.model";
 import WorkspaceDocument from "@/models/workspace-document.model";
+import type { WorkspaceSettingsInput } from "@/lib/workspace.validation";
 
 // Server-side query and persistence functions for workspace-related pages and API handlers.
 /**
@@ -32,6 +33,43 @@ export async function createWorkspaceData(userId: string, rawName: unknown) {
     
 
     return workspace;
+}
+
+/********************************************************************* */
+
+export async function updateWorkspaceData(
+    userId: string,
+    workspaceId: string,
+    settings: WorkspaceSettingsInput
+) {
+    if (!Types.ObjectId.isValid(workspaceId)) {
+        return null;
+    }
+
+    await connectDB();
+
+    const id = new Types.ObjectId(workspaceId);
+    const ownedWorkspace = await Workspace.exists({ _id: id, userId });
+
+    if (!ownedWorkspace) {
+        return null;
+    }
+
+    const duplicateName = await Workspace.exists({
+        userId,
+        name: settings.name,
+        _id: { $ne: id },
+    });
+
+    if (duplicateName) {
+        throw new Error("A workspace with this name already exists");
+    }
+
+    return Workspace.findOneAndUpdate(
+        { _id: id, userId },
+        { $set: settings },
+        { returnDocument: "after", runValidators: true }
+    );
 }
 
 /**

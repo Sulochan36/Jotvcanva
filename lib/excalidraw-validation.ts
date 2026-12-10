@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { UrlPreviewMetadataSchema } from "@/lib/url-preview.validation";
+import {
+    WorkspaceCodeSnippetSchema,
+    WorkspaceNoteCardSchema,
+} from "@/lib/workspace-cards.validation";
 
 const MAX_SCENE_ELEMENTS = 5_000;
 
@@ -74,6 +78,37 @@ export const ExcalidrawSceneSaveSchema = z
                     code: "custom",
                     path: ["elements", index, "customData", "jotcanvaUrlCard"],
                     message: "URL card metadata is invalid",
+                });
+            }
+
+            const noteCard = element.customData?.jotcanvaNoteCard;
+
+            if (
+                noteCard !== undefined &&
+                !WorkspaceNoteCardSchema.safeParse(noteCard).success
+            ) {
+                context.addIssue({
+                    code: "custom",
+                    path: ["elements", index, "customData", "jotcanvaNoteCard"],
+                    message: "Note card data is invalid",
+                });
+            }
+
+            const codeSnippet = element.customData?.jotcanvaCodeSnippetCard;
+
+            if (
+                codeSnippet !== undefined &&
+                !WorkspaceCodeSnippetSchema.safeParse(codeSnippet).success
+            ) {
+                context.addIssue({
+                    code: "custom",
+                    path: [
+                        "elements",
+                        index,
+                        "customData",
+                        "jotcanvaCodeSnippetCard",
+                    ],
+                    message: "Code snippet card data is invalid",
                 });
             }
         });

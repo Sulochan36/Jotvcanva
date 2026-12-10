@@ -3,6 +3,10 @@ import { connectDB } from "@/lib/db";
 import type { ExcalidrawSceneSave } from "@/lib/excalidraw-validation";
 import Workspace from "@/models/workspace.model";
 import WorkspaceCanvas from "@/models/workspace-canvas.model";
+import {
+    UrlPreviewMetadataSchema,
+    type UrlPreviewMetadata,
+} from "@/lib/url-preview.validation";
 
 type CanvasScene = {
     elements: unknown[];
@@ -12,6 +16,64 @@ type CanvasScene = {
 
 type SaveCanvasResult = { status: "saved"; scene: CanvasScene }
     | { status: "conflict" };
+
+
+export type WorkspaceUrlResource = UrlPreviewMetadata & {
+    id: string;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
+}
+
+function readUrlResource(element: unknown): WorkspaceUrlResource | null {
+    if (
+        !isRecord(element) ||
+        element.type !== "rectangle" ||
+        element.isDeleted === true ||
+        !isRecord(element.customData) ||
+        !("jotcanvaUrlCard" in element.customData)
+    ) {
+        return null;
+    }
+
+    if (typeof element.id !== "string") {
+        throw new Error("A saved URL card has an invalid element ID");
+    }
+
+    const parsed = UrlPreviewMetadataSchema.safeParse(
+        element.customData.jotcanvaUrlCard
+    );
+
+    if (!parsed.success) {
+        throw new Error("A saved URL card has invalid metadata");
+    }
+
+    return { id: element.id, ...parsed.data };
+}
+
+export async function getWorkspaceResourcesData(
+    userId: string,
+    workspaceId: string
+): Promise<WorkspaceUrlResource[] | null> {
+    const scene = await getWorkspaceCanvasData(userId, workspaceId);
+
+    if (!scene) {
+        return null;
+    }
+
+    const resources: WorkspaceUrlResource[] = [];
+
+    for (const element of scene.elements) {
+        const resource = readUrlResource(element);
+
+        if (resource) {
+            resources.push(resource);
+        }
+    }
+
+    return resources;
+}
 
 function isDuplicateKeyError(error: unknown): boolean {
     return (

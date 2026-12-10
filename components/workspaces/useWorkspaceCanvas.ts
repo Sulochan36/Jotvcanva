@@ -15,10 +15,16 @@ import {
     getSceneSignature,
     getUrlCardOverlays,
     readSceneResponse,
+    areNoteCardOverlaysEqual,
+    getNoteCardOverlays,
+    areCodeSnippetCardOverlaysEqual,
+    getCodeSnippetCardOverlays,
     type OverlayElement,
     type PendingScene,
     type SaveState,
     type UrlCardOverlay,
+    type NoteCardOverlay,
+    type CodeSnippetCardOverlay,
 } from "@/components/workspaces/excalidraw-workspace.utils";
 
 const SAVE_DELAY_MS = 700;
@@ -32,6 +38,8 @@ type UseWorkspaceCanvasResult = {
     hasLocalImages: boolean;
     hasPendingSave: boolean;
     urlCards: UrlCardOverlay[];
+    noteCards: NoteCardOverlay[];
+    codeSnippetCards: CodeSnippetCardOverlay[];
     handleCanvasChange: (
         elements: readonly OverlayElement[],
         appState: AppState
@@ -50,6 +58,10 @@ export function useWorkspaceCanvas(
     const [elementCount, setElementCount] = useState(0);
     const [hasLocalImages, setHasLocalImages] = useState(false);
     const [urlCards, setUrlCards] = useState<UrlCardOverlay[]>([]);
+    const [noteCards, setNoteCards] = useState<NoteCardOverlay[]>([]);
+    const [codeSnippetCards, setCodeSnippetCards] = useState<
+        CodeSnippetCardOverlay[]
+    >([]);
 
     const versionRef = useRef(0);
     const pendingSceneRef = useRef<PendingScene | null>(null);
@@ -154,7 +166,13 @@ export function useWorkspaceCanvas(
                         (element) => element.isDeleted !== true
                     ).length
                 );
+
                 setUrlCards(getUrlCardOverlays(scene.elements));
+                setNoteCards(getNoteCardOverlays(scene.elements));
+                setCodeSnippetCards(
+                    getCodeSnippetCardOverlays(scene.elements)
+                );
+
                 setInitialData({
                     elements: scene.elements,
                     appState: scene.appState,
@@ -195,6 +213,24 @@ export function useWorkspaceCanvas(
                 areUrlCardOverlaysEqual(current, nextUrlCards)
                     ? current
                     : nextUrlCards
+            );
+
+            const nextNoteCards = getNoteCardOverlays(elements);
+            setNoteCards((current) =>
+                areNoteCardOverlaysEqual(current, nextNoteCards)
+                    ? current
+                    : nextNoteCards
+            );
+
+            const nextCodeSnippetCards =
+                getCodeSnippetCardOverlays(elements);
+            setCodeSnippetCards((current) =>
+                areCodeSnippetCardOverlaysEqual(
+                    current,
+                    nextCodeSnippetCards
+                )
+                    ? current
+                    : nextCodeSnippetCards
             );
 
             setHasLocalImages(
@@ -267,6 +303,8 @@ export function useWorkspaceCanvas(
         hasLocalImages,
         hasPendingSave: pendingSceneRef.current !== null,
         urlCards,
+        noteCards,
+        codeSnippetCards,
         handleCanvasChange,
         retrySave,
     };

@@ -12,10 +12,24 @@ import {
     getCanvasViewport,
     getMessage,
     type CanvasViewport,
+    type NoteCardOverlay,
+    type CodeSnippetCardOverlay,
     type OverlayElement,
 } from "@/components/workspaces/excalidraw-workspace.utils";
 import WorkspaceUrlCardOverlay from "@/components/workspaces/WorkspaceUrlCardOverlay";
 import { useWorkspaceCanvas } from "@/components/workspaces/useWorkspaceCanvas";
+import WorkspaceNoteCapture from "@/components/workspaces/WorkspaceNoteCapture";
+import WorkspaceNoteCardOverlay from "@/components/workspaces/WorkspaceNoteCardOverlay";
+import WorkspaceNoteEditor from "@/components/workspaces/WorkspaceNoteEditor";
+import WorkspaceCodeSnippetCapture from "@/components/workspaces/WorkspaceCodeSnippetCapture";
+import WorkspaceCodeSnippetOverlay from "@/components/workspaces/WorkspaceCodeSnippetOverlay";
+import WorkspaceCodeSnippetEditor from "@/components/workspaces/WorkspaceCodeSnippetEditor";
+import {
+    addWorkspaceCodeSnippetCard,
+    addWorkspaceNoteCard,
+    updateWorkspaceCodeSnippetCard,
+    updateWorkspaceNoteCard,
+} from "@/components/workspaces/workspaceCardActions";
 
 const Excalidraw = dynamic(
     () =>
@@ -34,6 +48,11 @@ type Props = {
     workspaceId: string;
 };
 
+
+
+
+
+
 export default function ExcalidrawWorkspace({ workspaceId }: Props) {
     const canvasUrl =
         `/api/workspaces/${encodeURIComponent(workspaceId)}/canvas`;
@@ -47,6 +66,8 @@ export default function ExcalidrawWorkspace({ workspaceId }: Props) {
         hasLocalImages,
         hasPendingSave,
         urlCards,
+        noteCards,
+        codeSnippetCards,
         handleCanvasChange: persistCanvasChange,
         retrySave,
     } = useWorkspaceCanvas(canvasUrl);
@@ -54,6 +75,9 @@ export default function ExcalidrawWorkspace({ workspaceId }: Props) {
     const [urlInput, setUrlInput] = useState("");
     const [isAddingUrl, setIsAddingUrl] = useState(false);
     const [urlError, setUrlError] = useState<string | null>(null);
+    const [editingNote, setEditingNote] = useState<NoteCardOverlay | null>(null);
+    const [editingCodeSnippet, setEditingCodeSnippet] =
+        useState<CodeSnippetCardOverlay | null>(null);
     const excalidrawApiRef = useRef<ExcalidrawImperativeAPI | null>(null);
 
     const [canvasViewport, setCanvasViewport] = useState<CanvasViewport>({
@@ -224,6 +248,58 @@ export default function ExcalidrawWorkspace({ workspaceId }: Props) {
         ? { left: canvasBounds.left, top: canvasBounds.top }
         : null;
 
+
+
+    async function handleAddNote(title: string, content: string) {
+        await addWorkspaceNoteCard(
+            excalidrawApiRef.current,
+            title,
+            content
+        );
+    }
+
+    async function handleUpdateNote(
+        noteId: string,
+        title: string,
+        content: string
+    ) {
+        await updateWorkspaceNoteCard(
+            excalidrawApiRef.current,
+            noteId,
+            title,
+            content
+        );
+    }
+
+    async function handleAddCodeSnippet(
+        title: string,
+        language: string,
+        code: string
+    ) {
+        await addWorkspaceCodeSnippetCard(
+            excalidrawApiRef.current,
+            title,
+            language,
+            code
+        );
+    }
+
+    async function handleUpdateCodeSnippet(
+        snippetId: string,
+        title: string,
+        language: string,
+        code: string
+    ) {
+        await updateWorkspaceCodeSnippetCard(
+            excalidrawApiRef.current,
+            snippetId,
+            title,
+            language,
+            code
+        );
+    }
+
+
     return (
         <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-400">
@@ -259,6 +335,11 @@ export default function ExcalidrawWorkspace({ workspaceId }: Props) {
                         </p>
                     )}
                 </form>
+
+                <WorkspaceNoteCapture onAddNote={handleAddNote} />
+                <WorkspaceCodeSnippetCapture
+                    onAddSnippet={handleAddCodeSnippet}
+                />
 
                 <span>
                     {saveState === "saved" && "Saved"}
@@ -305,6 +386,20 @@ export default function ExcalidrawWorkspace({ workspaceId }: Props) {
                     containerBounds={containerBounds}
                 />
 
+
+                <WorkspaceNoteCardOverlay
+                    cards={noteCards}
+                    viewport={canvasViewport}
+                    containerBounds={containerBounds}
+                    onEdit={setEditingNote}
+                />
+                <WorkspaceCodeSnippetOverlay
+                    cards={codeSnippetCards}
+                    viewport={canvasViewport}
+                    containerBounds={containerBounds}
+                    onEdit={setEditingCodeSnippet}
+                />
+
                 <Excalidraw
                     theme="dark"
                     initialData={initialData}
@@ -313,6 +408,23 @@ export default function ExcalidrawWorkspace({ workspaceId }: Props) {
                     onScrollChange={handleScrollChange}
                 />
             </div>
+
+            {editingNote && (
+                <WorkspaceNoteEditor
+                    key={editingNote.id}
+                    note={editingNote}
+                    onSave={handleUpdateNote}
+                    onClose={() => setEditingNote(null)}
+                />
+            )}
+            {editingCodeSnippet && (
+                <WorkspaceCodeSnippetEditor
+                    key={editingCodeSnippet.id}
+                    snippet={editingCodeSnippet}
+                    onSave={handleUpdateCodeSnippet}
+                    onClose={() => setEditingCodeSnippet(null)}
+                />
+            )}
         </section>
     );
 }

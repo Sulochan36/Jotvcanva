@@ -7,6 +7,18 @@ import {
     UrlPreviewMetadataSchema,
     type UrlPreviewMetadata,
 } from "@/lib/url-preview.validation";
+import {
+    WorkspaceNoteCardSchema,
+    WorkspaceCodeSnippetSchema,
+    type WorkspaceCodeSnippetData,
+    type WorkspaceNoteCardData,
+} from "@/lib/workspace-cards.validation";
+
+
+
+
+
+
 
 export type SaveState = "saved" | "unsaved" | "saving" | "error" | "conflict";
 
@@ -38,6 +50,25 @@ export type CanvasViewport = {
     scrollY: number;
     offsetLeft: number;
     offsetTop: number;
+};
+
+
+export type NoteCardOverlay = {
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    data: WorkspaceNoteCardData;
+};
+
+export type CodeSnippetCardOverlay = {
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    data: WorkspaceCodeSnippetData;
 };
 
 export function getMessage(body: unknown): string | null {
@@ -170,4 +201,105 @@ export function getSceneSignature(
         elements: scene.elements,
         appState: scene.appState,
     });
+}
+
+
+
+export function getNoteCardOverlays(
+    elements: readonly OverlayElement[]
+): NoteCardOverlay[] {
+    return elements.flatMap((element) => {
+        if (element.isDeleted || element.type !== "rectangle") {
+            return [];
+        }
+
+        const parsed = WorkspaceNoteCardSchema.safeParse(
+            element.customData?.jotcanvaNoteCard
+        );
+
+        if (!parsed.success) {
+            return [];
+        }
+
+        return [{
+            id: element.id,
+            x: element.x,
+            y: element.y,
+            width: element.width,
+            height: element.height,
+            data: parsed.data,
+        }];
+    });
+}
+
+export function areNoteCardOverlaysEqual(
+    first: NoteCardOverlay[],
+    second: NoteCardOverlay[]
+): boolean {
+    return (
+        first.length === second.length &&
+        first.every((card, index) => {
+            const other = second[index];
+
+            return (
+                card.id === other.id &&
+                card.x === other.x &&
+                card.y === other.y &&
+                card.width === other.width &&
+                card.height === other.height &&
+                card.data.title === other.data.title &&
+                card.data.content === other.data.content
+            );
+        })
+    );
+}
+
+export function getCodeSnippetCardOverlays(
+    elements: readonly OverlayElement[]
+): CodeSnippetCardOverlay[] {
+    return elements.flatMap((element) => {
+        if (element.isDeleted || element.type !== "rectangle") {
+            return [];
+        }
+
+        const parsed = WorkspaceCodeSnippetSchema.safeParse(
+            element.customData?.jotcanvaCodeSnippetCard
+        );
+
+        if (!parsed.success) {
+            return [];
+        }
+
+        return [{
+            id: element.id,
+            x: element.x,
+            y: element.y,
+            width: element.width,
+            height: element.height,
+            data: parsed.data,
+        }];
+    });
+}
+
+export function areCodeSnippetCardOverlaysEqual(
+    first: CodeSnippetCardOverlay[],
+    second: CodeSnippetCardOverlay[]
+): boolean {
+    return (
+        first.length === second.length &&
+        first.every((card, index) => {
+            const other = second[index];
+
+            return (
+                card.id === other.id &&
+                card.x === other.x &&
+                card.y === other.y &&
+                card.width === other.width &&
+                card.height === other.height &&
+                card.data.title === other.data.title &&
+                card.data.language === other.data.language &&
+                card.data.code === other.data.code
+            );
+        })
+    );
 }
