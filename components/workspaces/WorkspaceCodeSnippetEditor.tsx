@@ -21,7 +21,7 @@ export default function WorkspaceCodeSnippetEditor({
     onClose,
 }: Props) {
     const [title, setTitle] = useState(snippet.data.title);
-    const [language, setLanguage] = useState(snippet.data.language);
+    const [language, setLanguage] = useState<string>(snippet.data.language);
     const [code, setCode] = useState(snippet.data.code);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
